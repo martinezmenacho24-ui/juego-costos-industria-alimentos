@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>¡Salva la Fábrica! - Desafío de Costos</title>
+<style>
+:root{
+  --bg:#f4f7fb; --card:#fff; --ink:#172033; --muted:#64748b;
+  --primary:#2563eb; --primary2:#1d4ed8; --good:#16a34a; --bad:#dc2626;
+  --gold:#f59e0b; --line:#dbe3ef;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(135deg,#eef4ff,#f8fafc);color:var(--ink)}
+.app{max-width:1000px;margin:auto;padding:20px}
+header{background:linear-gradient(135deg,#173b7a,#2563eb);color:white;border-radius:22px;padding:24px;box-shadow:0 12px 30px #1e3a8a22}
+h1{margin:0 0 8px;font-size:clamp(28px,5vw,46px)}
+h2{margin-top:0}.subtitle{opacity:.9}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.stat{background:#ffffff1b;border:1px solid #ffffff33;border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:24px;margin-top:3px}
+.progress{height:10px;background:#dbeafe;border-radius:99px;overflow:hidden;margin-top:18px}
+.progress span{display:block;height:100%;background:#fbbf24;width:0%;transition:.4s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px;margin-top:20px;box-shadow:0 8px 25px #17203310}
+.badge{display:inline-block;background:#e0ecff;color:#174ea6;padding:7px 12px;border-radius:999px;font-weight:bold;font-size:13px}
+.question{font-size:21px;line-height:1.45}
+.options{display:grid;gap:12px;margin-top:18px}
+button{font:inherit;border:0;border-radius:13px;padding:14px 17px;cursor:pointer;transition:.15s}
+.option{background:#f8fafc;border:2px solid var(--line);text-align:left}
+.option:hover{border-color:#7aa2ed;transform:translateY(-1px)}
+.option:disabled{cursor:default}
+.option.correct{background:#dcfce7;border-color:#22c55e}
+.option.wrong{background:#fee2e2;border-color:#ef4444}
+.primary{background:var(--primary);color:#fff;font-weight:bold}
+.primary:hover{background:var(--primary2)}
+.secondary{background:#e2e8f0;color:#172033}
+.feedback{margin-top:16px;padding:15px;border-radius:13px;line-height:1.5;display:none}
+.feedback.good{display:block;background:#ecfdf5;color:#166534}
+.feedback.bad{display:block;background:#fff1f2;color:#991b1b}
+.controls{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.start{text-align:center;padding:35px 10px}.start p{max-width:700px;margin:12px auto 22px;line-height:1.6}
+.table{width:100%;border-collapse:collapse;margin:15px 0}.table th,.table td{padding:10px;border-bottom:1px solid var(--line);text-align:left}
+input{width:100%;padding:14px;border:2px solid var(--line);border-radius:12px;font-size:18px}
+.result{text-align:center}.score{font-size:58px;font-weight:800;color:var(--primary)}
+.small{color:var(--muted);font-size:14px}
+footer{text-align:center;color:var(--muted);padding:25px}
+@media(max-width:650px){.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:1/-1}.app{padding:12px}.card{padding:20px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <h1>🏭 ¡Salva la Fábrica!</h1>
+  <div class="subtitle">Desafío interactivo de costos para Industria de Alimentos</div>
+  <div class="stats">
+    <div class="stat">💰 Presupuesto<b id="money">10.000</b> Bs</div>
+    <div class="stat">⭐ Puntos<b id="points">0</b></div>
+    <div class="stat">🎯 Misión<b id="mission">0/6</b></div>
+  </div>
+  <div class="progress"><span id="bar"></span></div>
+</header>
+
+<main id="game"></main>
+<footer>Juego educativo • Costos en la industria de alimentos • Moneda: Bs</footer>
+</div>
+
+<script>
+const missions = [
+{
+ title:"Misión 1 — Detective de costos 🔎",
+ type:"mc",
+ q:"La fábrica compra 50 kg de harina para producir galletas. ¿Qué tipo de costo es la harina?",
+ opts:["Costo fijo","Costo variable","Ingreso","Costo financiero"],
+ ans:1,
+ exp:"Correcto. La harina es un costo variable porque normalmente aumenta cuando aumenta la cantidad producida."
+},
+{
+ title:"Misión 2 — Directo o indirecto 🧾",
+ type:"mc",
+ q:"Para producir yogurt se utiliza leche, azúcar y fruta. También se consume electricidad para hacer funcionar las máquinas. ¿Cuál es un costo directo?",
+ opts:["Electricidad de la planta","Leche utilizada en el yogurt","Publicidad","Alquiler de la oficina"],
+ ans:1,
+ exp:"Correcto. La leche puede identificarse directamente con el producto fabricado."
+},
+{
+ title:"Misión 3 — La calculadora de la fábrica 🧮",
+ type:"calc",
+ q:"Una planta produce 1.000 barras de cereal. Los costos son: materia prima Bs 1.800, mano de obra Bs 700, envases Bs 500, energía Bs 300 y otros costos Bs 200. ¿Cuál es el costo total?",
+ ans:"3500",
+ exp:"1.800 + 700 + 500 + 300 + 200 = Bs 3.500."
+},
+{
+ title:"Misión 4 — Costo unitario 📦",
+ type:"calc",
+ q:"Si el costo total de las 1.000 barras es Bs 3.500, ¿cuál es el costo de producir una barra?",
+ ans:"3.5",
+ exp:"Costo unitario = costo total ÷ cantidad producida = 3.500 ÷ 1.000 = Bs 3,50."
+},
+{
+ title:"Misión 5 — Ponle precio 💰",
+ type:"mc",
+ q:"Una botella de jugo cuesta Bs 4,00 producirla. ¿Cuál de estas opciones genera una ganancia por unidad?",
+ opts:["Bs 3,50","Bs 4,00","Bs 5,50","Bs 2,50"],
+ ans:2,
+ exp:"Correcto. Si el precio de venta es Bs 5,50 y el costo es Bs 4,00, la ganancia es Bs 1,50 por unidad."
+},
+{
+ title:"Misión 6 — ¡Problema en la fábrica! 🚨",
+ type:"mc",
+ q:"El precio de la harina aumenta 20%. ¿Qué debería hacer primero la empresa?",
+ opts:["Ignorar el cambio","Calcular nuevamente los costos","Vender siempre al mismo precio","Eliminar el registro de costos"],
+ ans:1,
+ exp:"Correcto. Un cambio en el precio de una materia prima puede modificar el costo de producción y debe analizarse antes de decidir el precio de venta."
+}
+];
+
+let state={i:0,points:0,money:10000,answered:false};
+
+function fmt(n){return Number(n).toLocaleString("es-BO",{maximumFractionDigits:2});}
+function updateHeader(){
+ document.getElementById("money").textContent=fmt(state.money);
+ document.getElementById("points").textContent=state.points;
+ document.getElementById("mission").textContent=Math.min(state.i,6)+"/6";
+ document.getElementById("bar").style.width=(Math.min(state.i,6)/6*100)+"%";
+}
+
+function renderStart(){
+ document.getElementById("game").innerHTML=`
+ <section class="card start">
+  <div style="font-size:70px">🏭</div>
+  <h2>Bienvenidos a Sabores Andinos</h2>
+  <p>Tu equipo ha sido contratado para administrar una pequeña fábrica de alimentos. Deberán identificar costos, calcular el costo de producción, determinar el costo unitario y tomar decisiones para mantener la fábrica rentable.</p>
+  <p><b>Reglas:</b> cada respuesta correcta suma puntos. Los errores reducen Bs 100 del presupuesto. ¡Lee con atención y trabaja en equipo!</p>
+  <button class="primary" onclick="startGame()">🚀 Comenzar el desafío</button>
+ </section>`;
+}
+function startGame(){state={i:0,points:0,money:10000,answered:false};renderMission();updateHeader();}
+function renderMission(){
+ const m=missions[state.i];
+ state.answered=false;
+ let body="";
+ if(m.type==="mc"){
+   body=`<div class="options">${m.opts.map((x,j)=>`<button class="option" onclick="answerMC(${j})">${String.fromCharCode(65+j)}) ${x}</button>`).join("")}</div>`;
+ }else{
+   body=`<p class="small">Escribe solamente el número. Puedes usar punto o coma para los decimales.</p>
+   <input id="answer" inputmode="decimal" placeholder="Tu respuesta..." onkeydown="if(event.key==='Enter') answerCalc()">`;
+ }
+ document.getElementById("game").innerHTML=`
+ <section class="card">
+  <span class="badge">${m.title}</span>
+  <h2 style="margin-top:15px">🎯 Desafío</h2>
+  <div class="question">${m.q}</div>
+  ${m.type==="calc" && state.i===2 ? `<table class="table"><tr><th>Concepto</th><th>Costo</th></tr>
+  <tr><td>Materia prima</td><td>Bs 1.800</td></tr><tr><td>Mano de obra</td><td>Bs 700</td></tr>
+  <tr><td>Envases</td><td>Bs 500</td></tr><tr><td>Energía</td><td>Bs 300</td></tr><tr><td>Otros</td><td>Bs 200</td></tr></table>`:""}
+  ${body}
+  <div id="feedback" class="feedback"></div>
+  <div class="controls" id="controls"></div>
+ </section>`;
+ updateHeader();
+}
+function finishAnswer(correct,exp){
+ if(state.answered)return;
+ state.answered=true;
+ const f=document.getElementById("feedback");
+ if(correct){
+   state.points+=100; state.money+=200;
+   f.className="feedback good"; f.innerHTML="✅ <b>¡Excelente!</b> "+exp+"<br><b>+100 puntos y +Bs 200</b>";
+ }else{
+   state.points=Math.max(0,state.points-50); state.money-=100;
+   f.className="feedback bad"; f.innerHTML="❌ <b>No es correcto.</b> "+exp+"<br><b>−50 puntos y −Bs 100</b>";
+ }
+ document.querySelectorAll(".option").forEach(b=>b.disabled=true);
+ document.getElementById("controls").innerHTML=`<button class="primary" onclick="nextMission()">${state.i===5?"🏆 Ver resultado":"➡️ Siguiente misión"}</button>`;
+ updateHeader();
+}
+function answerMC(j){
+ const m=missions[state.i];
+ document.querySelectorAll(".option")[j].classList.add(j===m.ans?"correct":"wrong");
+ if(j!==m.ans) document.querySelectorAll(".option")[m.ans].classList.add("correct");
+ finishAnswer(j===m.ans,m.exp);
+}
+function answerCalc(){
+ const m=missions[state.i], raw=document.getElementById("answer").value.trim().replace(",",".");
+ const val=parseFloat(raw), target=parseFloat(m.ans);
+ if(!Number.isFinite(val)){alert("Escribe un número para responder.");return;}
+ const correct=Math.abs(val-target)<0.011;
+ document.getElementById("answer").disabled=true;
+ finishAnswer(correct,m.exp);
+}
+function nextMission(){
+ state.i++;
+ if(state.i>=missions.length){renderResult();return;}
+ renderMission();
+}
+function renderResult(){
+ updateHeader();
+ let level=state.points>=500?"🏆 Gerentes expertos":state.points>=350?"🥇 Buenos administradores":state.points>=200?"🥈 En entrenamiento":"⚠️ La fábrica necesita ayuda";
+ document.getElementById("game").innerHTML=`
+ <section class="card result">
+  <div style="font-size:70px">🎉</div>
+  <h2>¡Desafío completado!</h2>
+  <div class="score">${state.points}</div>
+  <p><b>puntos obtenidos</b></p>
+  <h2>${level}</h2>
+  <p>Presupuesto final: <b>Bs ${fmt(state.money)}</b></p>
+  <p>Recuerda: en una empresa de alimentos, conocer los costos permite tomar mejores decisiones sobre producción, precios y rentabilidad.</p>
+  <button class="primary" onclick="renderStart()">🔄 Jugar nuevamente</button>
+ </section>`;
+}
+renderStart(); updateHeader();
+</script>
+</body>
+</html>
